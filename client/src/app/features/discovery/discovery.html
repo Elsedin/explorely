@@ -1,8 +1,30 @@
 <section>
   <h1>Destinations</h1>
 
+  <div class="controls">
+    <div class="regions" role="group" aria-label="Filter by region">
+      @for (region of regionOptions; track region) {
+        <button
+          type="button"
+          [class.active]="selectedRegion() === region"
+          (click)="selectRegion(region)"
+        >
+          {{ region }}
+        </button>
+      }
+    </div>
+
+    <label class="sort">
+      Sort by
+      <select (change)="onSortChange($event)">
+        <option value="rating" [selected]="sortBy() === 'rating'">Rating</option>
+        <option value="name" [selected]="sortBy() === 'name'">Name</option>
+      </select>
+    </label>
+  </div>
+
   @if (destinations().length === 0) {
-    <p>No destinations found.</p>
+    <p>No destinations match this filter.</p>
   } @else {
     <div class="grid">
       @for (destination of destinations(); track destination.id) {
