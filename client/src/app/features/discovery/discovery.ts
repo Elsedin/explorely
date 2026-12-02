@@ -2,6 +2,7 @@ import { Component, effect, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { DestinationCard } from './destination-card/destination-card';
 import {
+  CategoryFilter,
   DiscoveryStateService,
   RegionFilter,
   SortOption,
@@ -30,6 +31,10 @@ export class Discovery {
 
   protected selectRegion(region: RegionFilter): void {
     this.state.setRegion(region);
+  }
+
+  protected selectCategory(category: CategoryFilter): void {
+    this.state.setCategory(category);
   }
 
   protected onSortChange(event: Event): void {

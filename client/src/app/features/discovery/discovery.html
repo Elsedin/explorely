@@ -2,16 +2,30 @@
   <h1>Destinations</h1>
 
   <div class="controls">
-    <div class="regions" role="group" aria-label="Filter by region">
-      @for (region of state.regionOptions; track region) {
-        <button
-          type="button"
-          [class.active]="state.region() === region"
-          (click)="selectRegion(region)"
-        >
-          {{ region }}
-        </button>
-      }
+    <div class="filters">
+      <div class="chips" role="group" aria-label="Filter by region">
+        @for (region of state.regionOptions; track region) {
+          <button
+            type="button"
+            [class.active]="state.region() === region"
+            (click)="selectRegion(region)"
+          >
+            {{ region }}
+          </button>
+        }
+      </div>
+
+      <div class="chips" role="group" aria-label="Filter by category">
+        @for (category of state.categoryOptions(); track category) {
+          <button
+            type="button"
+            [class.active]="state.category() === category"
+            (click)="selectCategory(category)"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
     </div>
 
     <label class="sort">
