@@ -1,11 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { DestinationsService } from '../../core/services/destinations.service';
-import { Destination, REGIONS, Region } from '../../core/models/destination.model';
+import { Component, effect, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { DestinationCard } from './destination-card/destination-card';
-
-type RegionFilter = Region | 'All';
-type SortOption = 'rating' | 'name';
+import {
+  DiscoveryStateService,
+  RegionFilter,
+  SortOption,
+} from './discovery-state.service';
 
 @Component({
   selector: 'app-discovery',
@@ -14,38 +14,25 @@ type SortOption = 'rating' | 'name';
   styleUrl: './discovery.scss',
 })
 export class Discovery {
-  private readonly destinationsService = inject(DestinationsService);
+  private readonly title = inject(Title);
 
-  protected readonly regionOptions: RegionFilter[] = ['All', ...REGIONS];
+  // Shared state lives in the service, so filters survive navigation to detail and back.
+  protected readonly state = inject(DiscoveryStateService);
 
-  // UI state. Each signal changes only through explicit user actions.
-  protected readonly selectedRegion = signal<RegionFilter>('All');
-  protected readonly sortBy = signal<SortOption>('rating');
-
-  private readonly allDestinations = toSignal(this.destinationsService.getAll(), {
-    initialValue: [] as Destination[],
-  });
-
-  // Derived state: recalculated automatically when any dependency signal changes.
-  protected readonly destinations = computed(() => {
-    const region = this.selectedRegion();
-    const sort = this.sortBy();
-
-    // filter() returns a new array, so sorting it below does not touch allDestinations().
-    const filtered = this.allDestinations().filter(
-      (destination) => region === 'All' || destination.region === region,
-    );
-
-    return filtered.sort((a, b) =>
-      sort === 'rating' ? b.rating - a.rating : a.name.localeCompare(b.name),
-    );
+  // effect() runs a side effect when its signal dependencies change.
+  // Use it for things like document title, logging or localStorage — not for deriving data.
+  private readonly titleEffect = effect(() => {
+    const count = this.state.destinations().length;
+    const region = this.state.region();
+    const label = region === 'All' ? 'Destinations' : region;
+    this.title.setTitle(`${label} (${count}) · Explorely`);
   });
 
   protected selectRegion(region: RegionFilter): void {
-    this.selectedRegion.set(region);
+    this.state.setRegion(region);
   }
 
   protected onSortChange(event: Event): void {
-    this.sortBy.set((event.target as HTMLSelectElement).value as SortOption);
+    this.state.setSortBy((event.target as HTMLSelectElement).value as SortOption);
   }
 }
