@@ -3,10 +3,10 @@
 
   <div class="controls">
     <div class="regions" role="group" aria-label="Filter by region">
-      @for (region of regionOptions; track region) {
+      @for (region of state.regionOptions; track region) {
         <button
           type="button"
-          [class.active]="selectedRegion() === region"
+          [class.active]="state.region() === region"
           (click)="selectRegion(region)"
         >
           {{ region }}
@@ -17,17 +17,17 @@
     <label class="sort">
       Sort by
       <select (change)="onSortChange($event)">
-        <option value="rating" [selected]="sortBy() === 'rating'">Rating</option>
-        <option value="name" [selected]="sortBy() === 'name'">Name</option>
+        <option value="rating" [selected]="state.sort() === 'rating'">Rating</option>
+        <option value="name" [selected]="state.sort() === 'name'">Name</option>
       </select>
     </label>
   </div>
 
-  @if (destinations().length === 0) {
+  @if (state.destinations().length === 0) {
     <p>No destinations match this filter.</p>
   } @else {
     <div class="grid">
-      @for (destination of destinations(); track destination.id) {
+      @for (destination of state.destinations(); track destination.id) {
         <app-destination-card [destination]="destination" />
       }
     </div>
