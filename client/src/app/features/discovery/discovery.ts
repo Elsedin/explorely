@@ -17,11 +17,8 @@ import {
 export class Discovery {
   private readonly title = inject(Title);
 
-  // Shared state lives in the service, so filters survive navigation to detail and back.
   protected readonly state = inject(DiscoveryStateService);
 
-  // effect() runs a side effect when its signal dependencies change.
-  // Use it for things like document title, logging or localStorage — not for deriving data.
   private readonly titleEffect = effect(() => {
     const count = this.state.destinations().length;
     const region = this.state.region();
@@ -39,5 +36,11 @@ export class Discovery {
 
   protected onSortChange(event: Event): void {
     this.state.setSortBy((event.target as HTMLSelectElement).value as SortOption);
+  }
+
+  // (input) fires on every keystroke. We store the raw text immediately so the
+  // input stays responsive. Debouncing happens inside DiscoveryStateService.
+  protected onSearchInput(event: Event): void {
+    this.state.setSearch((event.target as HTMLInputElement).value);
   }
 }
