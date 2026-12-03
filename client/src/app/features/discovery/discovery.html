@@ -3,6 +3,16 @@
 
   <div class="controls">
     <div class="filters">
+      <label class="search">
+        <span class="sr-only">Search destinations</span>
+        <input
+          type="search"
+          placeholder="Search by name, country or description..."
+          [value]="state.search()"
+          (input)="onSearchInput($event)"
+        />
+      </label>
+
       <div class="chips" role="group" aria-label="Filter by region">
         @for (region of state.regionOptions; track region) {
           <button

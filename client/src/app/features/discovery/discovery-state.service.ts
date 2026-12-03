@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { DestinationsService } from '../../core/services/destinations.service';
 import { Destination, REGIONS, Region } from '../../core/models/destination.model';
 
@@ -13,21 +14,40 @@ export class DiscoveryStateService {
 
   readonly regionOptions: RegionFilter[] = ['All', ...REGIONS];
 
-  // Writable state. Components call setters; they do not mutate these directly.
+  // --- Writable UI state (signals) ---
   private readonly selectedRegion = signal<RegionFilter>('All');
   private readonly selectedCategory = signal<CategoryFilter>('All');
   private readonly sortBy = signal<SortOption>('rating');
 
-  // Read-only views for templates (components should not call .set() on these).
+  // What the user is typing right now. The input field binds to this.
+  private readonly searchQuery = signal('');
+
+  // --- Read-only views for templates ---
   readonly region = this.selectedRegion.asReadonly();
   readonly category = this.selectedCategory.asReadonly();
   readonly sort = this.sortBy.asReadonly();
+  readonly search = this.searchQuery.asReadonly();
 
   private readonly allDestinations = toSignal(this.destinationsService.getAll(), {
     initialValue: [] as Destination[],
   });
 
-  // Derived from data so new categories appear automatically when the dataset grows.
+  // --- RxJS bridge for search ---
+  // 1) toObservable(searchQuery): every .set() on searchQuery becomes a stream value
+  // 2) debounceTime(300): wait 300ms after the last keystroke before continuing
+  // 3) distinctUntilChanged(): skip if the text did not actually change
+  // 4) toSignal(...): turn the stream back into a signal that computed() can read
+  //
+  // Why not filter on searchQuery directly?
+  // Typing "Lisbon" would filter 6 times (L, Li, Lis...). Debounce waits until the user pauses.
+  private readonly debouncedSearch = toSignal(
+    toObservable(this.searchQuery).pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+    ),
+    { initialValue: '' },
+  );
+
   readonly categoryOptions = computed(() => {
     const unique = new Set(
       this.allDestinations().flatMap((destination) => destination.categories),
@@ -39,12 +59,22 @@ export class DiscoveryStateService {
     const region = this.selectedRegion();
     const category = this.selectedCategory();
     const sort = this.sortBy();
+    // Important: use debouncedSearch, not searchQuery.
+    // The input shows searchQuery immediately; the list updates after the pause.
+    const query = this.debouncedSearch().trim().toLowerCase();
 
     const filtered = this.allDestinations().filter((destination) => {
       const matchesRegion = region === 'All' || destination.region === region;
-      // includes(): a destination can belong to several categories.
-      const matchesCategory = category === 'All' || destination.categories.includes(category);
-      return matchesRegion && matchesCategory;
+      const matchesCategory =
+        category === 'All' || destination.categories.includes(category);
+
+      const matchesSearch =
+        query.length === 0 ||
+        destination.name.toLowerCase().includes(query) ||
+        destination.country.toLowerCase().includes(query) ||
+        destination.description.toLowerCase().includes(query);
+
+      return matchesRegion && matchesCategory && matchesSearch;
     });
 
     return filtered.sort((a, b) =>
@@ -62,5 +92,9 @@ export class DiscoveryStateService {
 
   setSortBy(sort: SortOption): void {
     this.sortBy.set(sort);
+  }
+
+  setSearch(query: string): void {
+    this.searchQuery.set(query);
   }
 }
