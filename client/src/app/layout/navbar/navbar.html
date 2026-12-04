@@ -4,5 +4,11 @@
   <nav aria-label="Main navigation">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
     <a routerLink="/destinations" routerLinkActive="active">Destinations</a>
+    <a routerLink="/favorites" routerLinkActive="active">
+      Favorites
+      @if (favorites.count() > 0) {
+        <span class="count">({{ favorites.count() }})</span>
+      }
+    </a>
   </nav>
 </header>
