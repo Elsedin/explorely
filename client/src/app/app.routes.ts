@@ -17,6 +17,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'favorites',
+    loadComponent: () =>
+      import('./features/collections/favorites/favorites').then((m) => m.Favorites),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

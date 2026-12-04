@@ -16,6 +16,16 @@
       </ul>
 
       <p class="rating">★ {{ destination.rating }}</p>
+
+      <button
+        type="button"
+        class="favorite-btn"
+        [class.active]="favorites.isFavorite(destination.id)"
+        [attr.aria-pressed]="favorites.isFavorite(destination.id)"
+        (click)="toggleFavorite()"
+      >
+        {{ favorites.isFavorite(destination.id) ? '♥ Remove from favorites' : '♡ Add to favorites' }}
+      </button>
     </div>
   </article>
 } @else {

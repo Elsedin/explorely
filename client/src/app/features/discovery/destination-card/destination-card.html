@@ -1,5 +1,17 @@
 <article class="card">
-  <img [src]="destination().imageUrl" [alt]="destination().name" loading="lazy" />
+  <div class="media">
+    <img [src]="destination().imageUrl" [alt]="destination().name" loading="lazy" />
+    <button
+      type="button"
+      class="favorite"
+      [class.active]="isFavorite()"
+      [attr.aria-pressed]="isFavorite()"
+      [attr.aria-label]="isFavorite() ? 'Remove from favorites' : 'Add to favorites'"
+      (click)="toggleFavorite($event)"
+    >
+      {{ isFavorite() ? '♥' : '♡' }}
+    </button>
+  </div>
 
   <div class="body">
     <p class="meta">{{ destination().country }} · {{ destination().region }}</p>

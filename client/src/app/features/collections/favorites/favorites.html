@@ -1,0 +1,17 @@
+<section>
+  <h1>Favorites</h1>
+  <p class="subtitle">Places you saved for later.</p>
+
+  @if (favorites.favoriteDestinations().length === 0) {
+    <p class="empty">
+      No favorites yet.
+      <a routerLink="/destinations">Browse destinations</a>
+    </p>
+  } @else {
+    <div class="grid">
+      @for (destination of favorites.favoriteDestinations(); track destination.id) {
+        <app-destination-card [destination]="destination" />
+      }
+    </div>
+  }
+</section>
