@@ -3,7 +3,8 @@
 
   <h1>{{ editId === null ? 'New trip' : 'Edit trip' }}</h1>
   <p class="subtitle">
-    Fill in the basics. Days are created from the date range (itinerary items come in M6).
+    Fill in the basics. Days are created from the date range. Add and rearrange activities on the
+    itinerary page after saving.
   </p>
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
