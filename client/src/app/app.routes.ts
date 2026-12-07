@@ -22,6 +22,18 @@ export const routes: Routes = [
       import('./features/collections/favorites/favorites').then((m) => m.Favorites),
   },
   {
+    path: 'trips',
+    loadComponent: () => import('./features/trips/trips-list/trips-list').then((m) => m.TripsList),
+  },
+  {
+    path: 'trips/new',
+    loadComponent: () => import('./features/trips/trip-form/trip-form').then((m) => m.TripForm),
+  },
+  {
+    path: 'trips/:id/edit',
+    loadComponent: () => import('./features/trips/trip-form/trip-form').then((m) => m.TripForm),
+  },
+  {
     path: '**',
     redirectTo: '',
   },
