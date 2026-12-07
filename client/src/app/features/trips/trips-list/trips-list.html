@@ -1,0 +1,34 @@
+<section>
+  <div class="header">
+    <div>
+      <h1>Trips</h1>
+      <p class="subtitle">Plan trips around a destination. Itinerary drag-and-drop comes in M6.</p>
+    </div>
+    <a class="create" routerLink="/trips/new">New trip</a>
+  </div>
+
+  @if (tripsView().length === 0) {
+    <p class="empty">
+      No trips yet.
+      <a routerLink="/trips/new">Create your first trip</a>
+    </p>
+  } @else {
+    <ul class="list">
+      @for (trip of tripsView(); track trip.id) {
+        <li>
+          <div>
+            <h2>{{ trip.name }}</h2>
+            <p class="meta">
+              {{ trip.destinationName }} · {{ trip.startDate }} → {{ trip.endDate }} ·
+              {{ trip.days.length }} day{{ trip.days.length === 1 ? '' : 's' }}
+            </p>
+          </div>
+          <div class="actions">
+            <a [routerLink]="['/trips', trip.id, 'edit']">Edit</a>
+            <button type="button" (click)="deleteTrip(trip.id)">Delete</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

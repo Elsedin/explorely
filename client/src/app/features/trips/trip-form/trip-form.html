@@ -1,0 +1,85 @@
+<section>
+  <a class="back" routerLink="/trips">← Back to trips</a>
+
+  <h1>{{ editId === null ? 'New trip' : 'Edit trip' }}</h1>
+  <p class="subtitle">
+    Fill in the basics. Days are created from the date range (itinerary items come in M6).
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <label>
+      Trip name
+      <input type="text" formControlName="name" placeholder="e.g. Adriatic week" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <span class="error">
+          @if (form.controls.name.hasError('required')) {
+            Name is required.
+          } @else if (form.controls.name.hasError('minlength')) {
+            Name must be at least 3 characters.
+          }
+        </span>
+      }
+    </label>
+
+    <label>
+      Destination
+      <select formControlName="destinationId">
+        <option [value]="0" disabled>Select a destination</option>
+        @for (destination of destinations(); track destination.id) {
+          <option [value]="destination.id">
+            {{ destination.name }} ({{ destination.country }})
+          </option>
+        }
+      </select>
+      @if (form.controls.destinationId.touched && form.controls.destinationId.invalid) {
+        <span class="error">Choose a destination.</span>
+      }
+    </label>
+
+    <div class="row">
+      <label>
+        Start date
+        <input type="date" formControlName="startDate" />
+        @if (form.controls.startDate.touched && form.controls.startDate.hasError('required')) {
+          <span class="error">Start date is required.</span>
+        }
+      </label>
+
+      <label>
+        End date
+        <input type="date" formControlName="endDate" />
+        @if (form.controls.endDate.touched && form.controls.endDate.hasError('required')) {
+          <span class="error">End date is required.</span>
+        }
+      </label>
+    </div>
+
+    @if (form.touched && form.hasError('endBeforeStart')) {
+      <p class="error group-error">End date must be on or after the start date.</p>
+    }
+
+    <fieldset formArrayName="days">
+      <legend>Days</legend>
+      <p class="hint">Generated from the date range. You can rename each day.</p>
+
+      @for (day of days.controls; track $index; let i = $index) {
+        <label [formGroupName]="i">
+          Day {{ i + 1 }} title
+          <input type="text" formControlName="title" />
+          @if (day.get('title')?.touched && day.get('title')?.invalid) {
+            <span class="error">Day title is required (min 2 characters).</span>
+          }
+        </label>
+      }
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit">{{ editId === null ? 'Create trip' : 'Save changes' }}</button>
+      <a routerLink="/trips" class="cancel">Cancel</a>
+    </div>
+
+    @if (submitted && form.invalid) {
+      <p class="error group-error">Fix the errors above before saving.</p>
+    }
+  </form>
+</section>
