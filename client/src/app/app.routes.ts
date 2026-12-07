@@ -30,6 +30,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/trips/trip-form/trip-form').then((m) => m.TripForm),
   },
   {
+    // Declared before trips/:id/edit so "itinerary" is not captured as an id.
+    path: 'trips/:id/itinerary',
+    loadComponent: () =>
+      import('./features/trips/trip-itinerary/trip-itinerary').then((m) => m.TripItinerary),
+  },
+  {
     path: 'trips/:id/edit',
     loadComponent: () => import('./features/trips/trip-form/trip-form').then((m) => m.TripForm),
   },

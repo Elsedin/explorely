@@ -2,7 +2,7 @@
   <div class="header">
     <div>
       <h1>Trips</h1>
-      <p class="subtitle">Plan trips around a destination. Itinerary drag-and-drop comes in M6.</p>
+      <p class="subtitle">Plan trips around a destination, then arrange each day's activities.</p>
     </div>
     <a class="create" routerLink="/trips/new">New trip</a>
   </div>
@@ -24,6 +24,7 @@
             </p>
           </div>
           <div class="actions">
+            <a [routerLink]="['/trips', trip.id, 'itinerary']">Itinerary</a>
             <a [routerLink]="['/trips', trip.id, 'edit']">Edit</a>
             <button type="button" (click)="deleteTrip(trip.id)">Delete</button>
           </div>

@@ -84,6 +84,23 @@ export class TripsService {
     this.tripsSignal.update((trips) => trips.filter((trip) => trip.id !== id));
   }
 
+  /** Replaces only the days/itinerary for a trip (used by the drag-and-drop editor). */
+  updateDays(id: number, days: TripDay[]): Trip | undefined {
+    let updated: Trip | undefined;
+
+    this.tripsSignal.update((trips) =>
+      trips.map((trip) => {
+        if (trip.id !== id) {
+          return trip;
+        }
+        updated = { ...trip, days };
+        return updated;
+      }),
+    );
+
+    return updated;
+  }
+
   private computeNextId(trips: Trip[]): number {
     return trips.reduce((max, trip) => Math.max(max, trip.id), 0) + 1;
   }
