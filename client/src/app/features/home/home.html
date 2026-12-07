@@ -1,4 +1,62 @@
-<section class="placeholder">
-  <h1>Explorely</h1>
-  <p>Discover destinations and plan your next trip. (Placeholder, M0)</p>
+<section class="hero" aria-label="Explorely">
+  <div class="hero-media" aria-hidden="true">
+    <img
+      src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=2000&q=80"
+      alt=""
+    />
+  </div>
+
+  <div class="hero-content">
+    <p class="brand">Explorely</p>
+    <h1>Find places worth the journey.</h1>
+    <p class="lede">
+      Discover destinations, save favorites, and shape trips day by day.
+    </p>
+
+    <form class="cta" (ngSubmit)="explore()">
+      <label class="sr-only" for="home-search">Search destinations</label>
+      <input
+        id="home-search"
+        name="search"
+        type="search"
+        [(ngModel)]="search"
+        placeholder="Try Kyoto, Croatia, mountains..."
+      />
+      <button type="submit">Explore</button>
+    </form>
+  </div>
+</section>
+
+<section class="featured">
+  <div class="featured-inner">
+    <div class="featured-heading">
+      <h2>Featured destinations</h2>
+      <a routerLink="/destinations">View all</a>
+    </div>
+
+    <ul class="featured-list">
+      @for (destination of featured(); track destination.id) {
+        <li>
+          <a [routerLink]="['/destinations', destination.id]" class="feature">
+            <img [src]="destination.imageUrl" [alt]="destination.name" loading="lazy" />
+            <div>
+              <p class="meta">{{ destination.country }} · {{ destination.region }}</p>
+              <h3>{{ destination.name }}</h3>
+              <p>{{ destination.description }}</p>
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <p class="credit">
+      Hero photo via
+      <a
+        href="https://unsplash.com/photos/1469474968028-56623f02e42e"
+        target="_blank"
+        rel="noreferrer"
+        >Unsplash</a
+      >.
+    </p>
+  </div>
 </section>
