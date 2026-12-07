@@ -1,23 +1,39 @@
 :root {
-  --color-bg: #fbfaf7;
-  --color-text: #1d1d1b;
-  --color-muted: #6b6b66;
-  --color-border: #e5e3dd;
+  --color-bg: #f7f4ef;
+  --color-text: #1a1c19;
+  --color-muted: #5c6158;
+  --color-border: #ddd6cb;
   --color-accent: #0f766e;
+  --color-accent-hover: #0b5f58;
+  --color-surface: #fffdf9;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Manrope', 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
   background: var(--color-bg);
   color: var(--color-text);
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
 }
 
 .content {
-  min-height: calc(100vh - 200px);
+  min-height: calc(100vh - 10rem);
   padding: 2rem;
 }
 
-.placeholder {
-  max-width: 60ch;
+/* Home owns the full width; other pages keep the padded shell. */
+.content:has(app-home) {
+  padding: 0;
 }
