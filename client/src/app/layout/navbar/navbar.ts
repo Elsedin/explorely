@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { FavoritesService } from '../../core/services/favorites.service';
 
 @Component({
@@ -10,4 +11,11 @@ import { FavoritesService } from '../../core/services/favorites.service';
 })
 export class Navbar {
   protected readonly favorites = inject(FavoritesService);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected logout(): void {
+    this.auth.logout();
+    void this.router.navigateByUrl('/');
+  }
 }
