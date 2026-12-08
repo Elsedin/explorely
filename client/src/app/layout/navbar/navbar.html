@@ -11,6 +11,7 @@
       }
     </a>
     <a routerLink="/trips" routerLinkActive="active">Trips</a>
+    <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
 
     @if (auth.isAuthenticated()) {
       <span class="user" aria-label="Signed in as">{{ auth.user()?.displayName }}</span>

@@ -1,0 +1,52 @@
+<section class="reviews" aria-labelledby="reviews-heading">
+  <h2 id="reviews-heading">Reviews</h2>
+
+  @if (auth.isAuthenticated()) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label>
+        Rating
+        <select formControlName="rating">
+          @for (value of [5, 4, 3, 2, 1]; track value) {
+            <option [value]="value">{{ value }} ★</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Comment
+        <textarea formControlName="comment" rows="3" maxlength="500"></textarea>
+        @if (submitted() && form.controls.comment.invalid) {
+          <span class="error">Write at least 3 characters.</span>
+        }
+      </label>
+
+      @if (errorMessage(); as message) {
+        <p class="error">{{ message }}</p>
+      }
+
+      <button type="submit" [disabled]="pending()">
+        {{ pending() ? 'Saving…' : 'Post review' }}
+      </button>
+    </form>
+  } @else {
+    <p class="hint">
+      <a routerLink="/login">Sign in</a> to leave a review.
+    </p>
+  }
+
+  @if (reviews().length === 0) {
+    <p class="empty">No reviews yet. Be the first.</p>
+  } @else {
+    <ul>
+      @for (review of reviews(); track review.id) {
+        <li>
+          <div class="head">
+            <strong>{{ review.displayName }}</strong>
+            <span class="stars">★ {{ review.rating }}</span>
+          </div>
+          <p>{{ review.comment }}</p>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,28 @@
+<h1>Dashboard</h1>
+<p class="subtitle">A quick snapshot of your Explorely activity.</p>
+
+<section class="stats" aria-label="Summary stats">
+  <article>
+    <p class="label">Favorites</p>
+    <p class="value">{{ favoriteCount() }}</p>
+  </article>
+  <article>
+    <p class="label">Trips</p>
+    <p class="value">{{ tripCount() }}</p>
+  </article>
+  <article>
+    <p class="label">Reviews</p>
+    <p class="value">{{ reviewStats().totalReviews }}</p>
+  </article>
+  <article>
+    <p class="label">Avg. review</p>
+    <p class="value">{{ reviewStats().averageRating || '—' }}</p>
+  </article>
+</section>
+
+<section class="chart-panel" aria-labelledby="chart-heading">
+  <h2 id="chart-heading">Destinations by region</h2>
+  <div class="chart-wrap">
+    <canvas #regionChart aria-label="Bar chart of destinations by region"></canvas>
+  </div>
+</section>

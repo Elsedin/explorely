@@ -4,10 +4,11 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs';
 import { DestinationsService } from '../../../core/services/destinations.service';
 import { FavoritesService } from '../../../core/services/favorites.service';
+import { DestinationReviews } from '../destination-reviews/destination-reviews';
 
 @Component({
   selector: 'app-destination-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, DestinationReviews],
   templateUrl: './destination-detail.html',
   styleUrl: './destination-detail.scss',
 })

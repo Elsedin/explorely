@@ -10,6 +10,7 @@ public class ExplorelyDbContext(DbContextOptions<ExplorelyDbContext> options) : 
 {
     public DbSet<Destination> Destinations => Set<Destination>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<Review> Reviews => Set<Review>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,6 +20,19 @@ public class ExplorelyDbContext(DbContextOptions<ExplorelyDbContext> options) : 
             entity.Property(user => user.Email).HasMaxLength(200).IsRequired();
             entity.Property(user => user.DisplayName).HasMaxLength(80).IsRequired();
             entity.Property(user => user.PasswordHash).IsRequired();
+        });
+
+        modelBuilder.Entity<Review>(entity =>
+        {
+            entity.Property(review => review.Comment).HasMaxLength(500).IsRequired();
+            entity.HasOne(review => review.Destination)
+                .WithMany()
+                .HasForeignKey(review => review.DestinationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(review => review.User)
+                .WithMany()
+                .HasForeignKey(review => review.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         var categoriesConverter = new ValueConverter<List<string>, string>(
