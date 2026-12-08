@@ -11,5 +11,13 @@
       }
     </a>
     <a routerLink="/trips" routerLinkActive="active">Trips</a>
+
+    @if (auth.isAuthenticated()) {
+      <span class="user" aria-label="Signed in as">{{ auth.user()?.displayName }}</span>
+      <button type="button" class="linkish" (click)="logout()">Sign out</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active">Sign in</a>
+      <a routerLink="/register" routerLinkActive="active">Register</a>
+    }
   </nav>
 </header>

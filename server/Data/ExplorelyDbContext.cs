@@ -9,9 +9,18 @@ namespace Explorely.Api.Data;
 public class ExplorelyDbContext(DbContextOptions<ExplorelyDbContext> options) : DbContext(options)
 {
     public DbSet<Destination> Destinations => Set<Destination>();
+    public DbSet<AppUser> Users => Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AppUser>(entity =>
+        {
+            entity.HasIndex(user => user.Email).IsUnique();
+            entity.Property(user => user.Email).HasMaxLength(200).IsRequired();
+            entity.Property(user => user.DisplayName).HasMaxLength(80).IsRequired();
+            entity.Property(user => user.PasswordHash).IsRequired();
+        });
+
         var categoriesConverter = new ValueConverter<List<string>, string>(
             categories => JsonSerializer.Serialize(categories, (JsonSerializerOptions?)null),
             json => JsonSerializer.Deserialize<List<string>>(json, (JsonSerializerOptions?)null)
