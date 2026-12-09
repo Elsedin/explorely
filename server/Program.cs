@@ -40,10 +40,13 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:4200"];
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AngularDev", policy =>
-        policy.WithOrigins("http://localhost:4200")
+    options.AddPolicy("AppCors", policy =>
+        policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod());
 });
@@ -54,20 +57,27 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ExplorelyDbContext>();
 
-    // EnsureCreated does not update existing DBs. Local MVP: recreate when a table is missing.
-    var created = db.Database.EnsureCreated();
-    if (!created)
+    if (app.Environment.IsDevelopment())
     {
-        try
+        // EnsureCreated does not update existing DBs. Local MVP: recreate when a table is missing.
+        var created = db.Database.EnsureCreated();
+        if (!created)
         {
-            _ = db.Users.Any();
-            _ = db.Reviews.Any();
+            try
+            {
+                _ = db.Users.Any();
+                _ = db.Reviews.Any();
+            }
+            catch
+            {
+                db.Database.EnsureDeleted();
+                db.Database.EnsureCreated();
+            }
         }
-        catch
-        {
-            db.Database.EnsureDeleted();
-            db.Database.EnsureCreated();
-        }
+    }
+    else
+    {
+        db.Database.EnsureCreated();
     }
 
     if (!db.Destinations.Any())
@@ -82,9 +92,14 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors("AngularDev");
+app.UseCors("AppCors");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Host the Angular production build from wwwroot (same origin as /api).
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapFallbackToFile("index.html");
 
 app.Run();

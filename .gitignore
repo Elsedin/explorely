@@ -6,6 +6,8 @@ dist/
 .angular/
 **/bin/
 **/obj/
+server/wwwroot/**
+!server/wwwroot/.gitkeep
 
 # .NET / SQLite
 *.db
