@@ -32,6 +32,11 @@ export const routes: Routes = [
       import('./features/collections/favorites/favorites').then((m) => m.Favorites),
   },
   {
+    path: 'dashboard',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
     path: 'trips',
     canActivate: [authGuard],
     loadComponent: () => import('./features/trips/trips-list/trips-list').then((m) => m.TripsList),

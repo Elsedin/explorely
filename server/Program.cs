@@ -54,13 +54,14 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ExplorelyDbContext>();
 
-    // EnsureCreated does not update existing DBs. Local MVP: recreate when Users table is missing.
+    // EnsureCreated does not update existing DBs. Local MVP: recreate when a table is missing.
     var created = db.Database.EnsureCreated();
     if (!created)
     {
         try
         {
             _ = db.Users.Any();
+            _ = db.Reviews.Any();
         }
         catch
         {

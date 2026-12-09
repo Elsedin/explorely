@@ -8,6 +8,7 @@
   --color-surface: #fffdf9;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Manrope', 'Segoe UI', sans-serif;
+  --focus-ring: 2px solid var(--color-accent);
 }
 
 *,
@@ -28,6 +29,43 @@ a {
   color: inherit;
 }
 
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: 0;
+  z-index: 100;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0 0 8px 8px;
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-120%);
+  transition: transform 0.15s ease;
+
+  &:focus {
+    transform: translateY(0);
+    outline: none;
+  }
+}
+
 .content {
   min-height: calc(100vh - 10rem);
   padding: 2rem;
@@ -36,4 +74,10 @@ a {
 /* Home owns the full width; other pages keep the padded shell. */
 .content:has(app-home) {
   padding: 0;
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 1.25rem;
+  }
 }
