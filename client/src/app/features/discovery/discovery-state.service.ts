@@ -1,12 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, map, of, startWith } from 'rxjs';
 import { DestinationsService } from '../../core/services/destinations.service';
 import { Destination, REGIONS, Region } from '../../core/models/destination.model';
 
 export type RegionFilter = Region | 'All';
 export type CategoryFilter = string | 'All';
 export type SortOption = 'rating' | 'name';
+export type LoadStatus = 'loading' | 'ready' | 'error';
+
+interface DestinationsLoad {
+  status: LoadStatus;
+  items: Destination[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class DiscoveryStateService {
@@ -28,23 +34,32 @@ export class DiscoveryStateService {
   readonly sort = this.sortBy.asReadonly();
   readonly search = this.searchQuery.asReadonly();
 
-  private readonly allDestinations = toSignal(this.destinationsService.getAll(), {
-    initialValue: [] as Destination[],
-  });
+  /**
+   * One HTTP stream → three UI states:
+   * startWith(loading) → map(ready) → catchError(error).
+   * Without catchError, a failed API leaves an empty list with no explanation.
+   */
+  private readonly loadResult = toSignal(
+    this.destinationsService.getAll().pipe(
+      map(
+        (items): DestinationsLoad => ({
+          status: 'ready',
+          items,
+        }),
+      ),
+      startWith({ status: 'loading', items: [] } satisfies DestinationsLoad),
+      catchError(() => of({ status: 'error', items: [] } satisfies DestinationsLoad)),
+    ),
+    { initialValue: { status: 'loading', items: [] } satisfies DestinationsLoad },
+  );
+
+  readonly loadStatus = computed(() => this.loadResult().status);
+
+  private readonly allDestinations = computed(() => this.loadResult().items);
 
   // --- RxJS bridge for search ---
-  // 1) toObservable(searchQuery): every .set() on searchQuery becomes a stream value
-  // 2) debounceTime(300): wait 300ms after the last keystroke before continuing
-  // 3) distinctUntilChanged(): skip if the text did not actually change
-  // 4) toSignal(...): turn the stream back into a signal that computed() can read
-  //
-  // Why not filter on searchQuery directly?
-  // Typing "Lisbon" would filter 6 times (L, Li, Lis...). Debounce waits until the user pauses.
   private readonly debouncedSearch = toSignal(
-    toObservable(this.searchQuery).pipe(
-      debounceTime(300),
-      distinctUntilChanged(),
-    ),
+    toObservable(this.searchQuery).pipe(debounceTime(300), distinctUntilChanged()),
     { initialValue: '' },
   );
 
@@ -59,8 +74,6 @@ export class DiscoveryStateService {
     const region = this.selectedRegion();
     const category = this.selectedCategory();
     const sort = this.sortBy();
-    // Important: use debouncedSearch, not searchQuery.
-    // The input shows searchQuery immediately; the list updates after the pause.
     const query = this.debouncedSearch().trim().toLowerCase();
 
     const filtered = this.allDestinations().filter((destination) => {

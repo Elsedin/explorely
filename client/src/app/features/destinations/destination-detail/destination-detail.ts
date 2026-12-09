@@ -1,10 +1,17 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { DestinationsService } from '../../../core/services/destinations.service';
 import { FavoritesService } from '../../../core/services/favorites.service';
+import { Destination } from '../../../core/models/destination.model';
 import { DestinationReviews } from '../destination-reviews/destination-reviews';
+
+type DetailState =
+  | { status: 'loading' }
+  | { status: 'ready'; destination: Destination }
+  | { status: 'missing' }
+  | { status: 'error' };
 
 @Component({
   selector: 'app-destination-detail',
@@ -19,13 +26,28 @@ export class DestinationDetail {
   // Filled from the route parameter ":id" (see withComponentInputBinding in app.config.ts).
   readonly id = input.required<string>();
 
-  // Route params are strings, so we convert to number before calling the service.
-  // switchMap cancels the previous request when id changes.
-  protected readonly destination = toSignal(
+  private readonly detailState = toSignal(
     toObservable(this.id).pipe(
-      switchMap((routeId) => this.destinationsService.getById(Number(routeId))),
+      switchMap((routeId) =>
+        this.destinationsService.getById(Number(routeId)).pipe(
+          map((destination): DetailState =>
+            destination
+              ? { status: 'ready', destination }
+              : { status: 'missing' },
+          ),
+          startWith({ status: 'loading' } satisfies DetailState),
+          catchError(() => of({ status: 'error' } satisfies DetailState)),
+        ),
+      ),
     ),
+    { initialValue: { status: 'loading' } satisfies DetailState },
   );
+
+  protected readonly status = computed(() => this.detailState().status);
+  protected readonly destination = computed(() => {
+    const state = this.detailState();
+    return state.status === 'ready' ? state.destination : undefined;
+  });
 
   protected toggleFavorite(): void {
     const destination = this.destination();

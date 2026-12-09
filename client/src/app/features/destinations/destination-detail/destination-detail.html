@@ -1,35 +1,52 @@
 <a class="back" routerLink="/destinations">← Back to destinations</a>
 
-@if (destination(); as destination) {
-  <article class="detail">
-    <img [src]="destination.imageUrl" [alt]="destination.name" />
+@switch (status()) {
+  @case ('loading') {
+    <p class="status" role="status">Loading destination…</p>
+  }
+  @case ('error') {
+    <p class="status error" role="alert">
+      Could not reach the API. Make sure the server is running, then refresh.
+    </p>
+  }
+  @case ('missing') {
+    <p class="status">Destination not found.</p>
+  }
+  @default {
+    @if (destination(); as destination) {
+      <article class="detail">
+        <img [src]="destination.imageUrl" [alt]="destination.name" />
 
-    <div class="info">
-      <p class="meta">{{ destination.country }} · {{ destination.region }}</p>
-      <h1>{{ destination.name }}</h1>
-      <p class="description">{{ destination.description }}</p>
+        <div class="info">
+          <p class="meta">{{ destination.country }} · {{ destination.region }}</p>
+          <h1>{{ destination.name }}</h1>
+          <p class="description">{{ destination.description }}</p>
 
-      <ul class="tags">
-        @for (category of destination.categories; track category) {
-          <li>{{ category }}</li>
-        }
-      </ul>
+          <ul class="tags">
+            @for (category of destination.categories; track category) {
+              <li>{{ category }}</li>
+            }
+          </ul>
 
-      <p class="rating">★ {{ destination.rating }}</p>
+          <p class="rating">★ {{ destination.rating }}</p>
 
-      <button
-        type="button"
-        class="favorite-btn"
-        [class.active]="favorites.isFavorite(destination.id)"
-        [attr.aria-pressed]="favorites.isFavorite(destination.id)"
-        (click)="toggleFavorite()"
-      >
-        {{ favorites.isFavorite(destination.id) ? '♥ Remove from favorites' : '♡ Add to favorites' }}
-      </button>
-    </div>
-  </article>
+          <button
+            type="button"
+            class="favorite-btn"
+            [class.active]="favorites.isFavorite(destination.id)"
+            [attr.aria-pressed]="favorites.isFavorite(destination.id)"
+            (click)="toggleFavorite()"
+          >
+            {{
+              favorites.isFavorite(destination.id)
+                ? '♥ Remove from favorites'
+                : '♡ Add to favorites'
+            }}
+          </button>
+        </div>
+      </article>
 
-  <app-destination-reviews [destinationId]="destination.id" />
-} @else {
-  <p>Destination not found.</p>
+      <app-destination-reviews [destinationId]="destination.id" />
+    }
+  }
 }
