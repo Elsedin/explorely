@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { DestinationsService } from '../../../core/services/destinations.service';
@@ -21,6 +21,7 @@ type DetailState =
 })
 export class DestinationDetail {
   private readonly destinationsService = inject(DestinationsService);
+  private readonly router = inject(Router);
   protected readonly favorites = inject(FavoritesService);
 
   // Filled from the route parameter ":id" (see withComponentInputBinding in app.config.ts).
@@ -51,8 +52,14 @@ export class DestinationDetail {
 
   protected toggleFavorite(): void {
     const destination = this.destination();
-    if (destination) {
-      this.favorites.toggle(destination.id);
+    if (!destination) {
+      return;
+    }
+
+    if (!this.favorites.toggle(destination.id)) {
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: `/destinations/${destination.id}` },
+      });
     }
   }
 }

@@ -67,6 +67,8 @@ using (var scope = app.Services.CreateScope())
             {
                 _ = db.Users.Any();
                 _ = db.Reviews.Any();
+                _ = db.Favorites.Any();
+                _ = db.Trips.Any();
             }
             catch
             {

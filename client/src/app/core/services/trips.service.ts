@@ -1,21 +1,10 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, catchError, of, switchMap, tap } from 'rxjs';
+import { API_BASE_URL } from '../config/api.config';
 import { Trip, TripDay } from '../models/trip.model';
-
-const STORAGE_KEY = 'explorely.trips';
-
-function loadTrips(): Trip[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Trip[]) : [];
-  } catch {
-    return [];
-  }
-}
+import { AuthService } from './auth.service';
 
 /** Builds empty day slots between two yyyy-mm-dd dates (inclusive). */
 export function buildDaysFromRange(startDate: string, endDate: string): TripDay[] {
@@ -42,66 +31,82 @@ export function buildDaysFromRange(startDate: string, endDate: string): TripDay[
   return days;
 }
 
+type TripInput = Omit<Trip, 'id'>;
+
 @Injectable({ providedIn: 'root' })
 export class TripsService {
-  private readonly tripsSignal = signal<Trip[]>(loadTrips());
-  private nextId = this.computeNextId(this.tripsSignal());
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly url = `${API_BASE_URL}/trips`;
+
+  private readonly tripsSignal = signal<Trip[]>([]);
 
   readonly trips = this.tripsSignal.asReadonly();
   readonly count = computed(() => this.tripsSignal().length);
 
-  private readonly persist = effect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.tripsSignal()));
-  });
-
-  getById(id: number): Trip | undefined {
-    return this.tripsSignal().find((trip) => trip.id === id);
-  }
-
-  create(input: Omit<Trip, 'id'>): Trip {
-    const trip: Trip = { ...input, id: this.nextId++ };
-    this.tripsSignal.update((trips) => [...trips, trip]);
-    return trip;
-  }
-
-  update(id: number, input: Omit<Trip, 'id'>): Trip | undefined {
-    let updated: Trip | undefined;
-
-    this.tripsSignal.update((trips) =>
-      trips.map((trip) => {
-        if (trip.id !== id) {
-          return trip;
+  /** Keep a local cache in sync with the signed-in user's API trips. */
+  private readonly sync = toSignal(
+    toObservable(this.auth.isAuthenticated).pipe(
+      switchMap((signedIn) => {
+        if (!signedIn) {
+          this.tripsSignal.set([]);
+          return of([] as Trip[]);
         }
-        updated = { ...input, id };
-        return updated;
+
+        return this.http.get<Trip[]>(this.url).pipe(
+          tap((trips) => this.tripsSignal.set(trips)),
+          catchError(() => {
+            this.tripsSignal.set([]);
+            return of([] as Trip[]);
+          }),
+        );
+      }),
+    ),
+    { initialValue: [] as Trip[] },
+  );
+
+  getById(id: number): Observable<Trip | undefined> {
+    return this.http.get<Trip>(`${this.url}/${id}`).pipe(
+      catchError((error: { status?: number }) => {
+        if (error.status === 404) {
+          return of(undefined);
+        }
+        throw error;
       }),
     );
-
-    return updated;
   }
 
-  delete(id: number): void {
-    this.tripsSignal.update((trips) => trips.filter((trip) => trip.id !== id));
-  }
-
-  /** Replaces only the days/itinerary for a trip (used by the drag-and-drop editor). */
-  updateDays(id: number, days: TripDay[]): Trip | undefined {
-    let updated: Trip | undefined;
-
-    this.tripsSignal.update((trips) =>
-      trips.map((trip) => {
-        if (trip.id !== id) {
-          return trip;
-        }
-        updated = { ...trip, days };
-        return updated;
-      }),
+  create(input: TripInput): Observable<Trip> {
+    return this.http.post<Trip>(this.url, input).pipe(
+      tap((trip) => this.tripsSignal.update((trips) => [trip, ...trips])),
     );
-
-    return updated;
   }
 
-  private computeNextId(trips: Trip[]): number {
-    return trips.reduce((max, trip) => Math.max(max, trip.id), 0) + 1;
+  update(id: number, input: TripInput): Observable<Trip> {
+    return this.http.put<Trip>(`${this.url}/${id}`, input).pipe(
+      tap((updated) =>
+        this.tripsSignal.update((trips) =>
+          trips.map((trip) => (trip.id === id ? updated : trip)),
+        ),
+      ),
+    );
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`).pipe(
+      tap(() =>
+        this.tripsSignal.update((trips) => trips.filter((trip) => trip.id !== id)),
+      ),
+    );
+  }
+
+  updateDays(id: number, days: TripDay[]): Observable<Trip> {
+    return this.http.put<Trip>(`${this.url}/${id}/days`, { days }).pipe(
+      tap((updated) =>
+        this.tripsSignal.update((trips) =>
+          trips.map((trip) => (trip.id === id ? updated : trip)),
+        ),
+      ),
+    );
   }
 }

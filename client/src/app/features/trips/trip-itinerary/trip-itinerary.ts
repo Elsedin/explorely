@@ -35,15 +35,21 @@ export class TripItinerary implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-    const trip = this.tripsService.getById(id);
 
-    if (!trip) {
-      void this.router.navigate(['/trips']);
-      return;
-    }
+    this.tripsService.getById(id).subscribe({
+      next: (trip) => {
+        if (!trip) {
+          void this.router.navigate(['/trips']);
+          return;
+        }
 
-    this.trip = trip;
-    this.days.set(trip.days.map((day) => ({ ...day, items: [...day.items] })));
+        this.trip = trip;
+        this.days.set(trip.days.map((day) => ({ ...day, items: [...day.items] })));
+      },
+      error: () => {
+        void this.router.navigate(['/trips']);
+      },
+    });
   }
 
   protected onDrop(event: CdkDragDrop<TripItem[]>): void {
@@ -112,7 +118,7 @@ export class TripItinerary implements OnInit {
     this.days.set(next);
 
     if (this.trip) {
-      this.tripsService.updateDays(this.trip.id, next);
+      this.tripsService.updateDays(this.trip.id, next).subscribe();
     }
   }
 }

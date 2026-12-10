@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -6,6 +6,7 @@ import { merge } from 'rxjs';
 import { DestinationsService } from '../../../core/services/destinations.service';
 import { TripsService, buildDaysFromRange } from '../../../core/services/trips.service';
 import { Destination } from '../../../core/models/destination.model';
+import { TripDay, TripItem } from '../../../core/models/trip.model';
 import { endAfterStartValidator } from '../trip-form.validators';
 
 @Component({
@@ -28,6 +29,11 @@ export class TripForm implements OnInit {
   // null = create mode; number = edit mode
   protected editId: number | null = null;
   protected submitted = false;
+  protected readonly pending = signal(false);
+  protected readonly loadError = signal<string | null>(null);
+
+  /** Preserve itinerary items across metadata edits (form only edits day titles). */
+  private existingDays: TripDay[] = [];
 
   /**
    * Typed Reactive Form.
@@ -63,22 +69,33 @@ export class TripForm implements OnInit {
     }
 
     const id = Number(idParam);
-    const trip = this.tripsService.getById(id);
-    if (!trip) {
-      void this.router.navigate(['/trips']);
-      return;
-    }
+    this.tripsService.getById(id).subscribe({
+      next: (trip) => {
+        if (!trip) {
+          void this.router.navigate(['/trips']);
+          return;
+        }
 
-    this.editId = id;
-    this.form.patchValue({
-      name: trip.name,
-      destinationId: trip.destinationId,
-      startDate: trip.startDate,
-      endDate: trip.endDate,
+        this.editId = id;
+        this.existingDays = trip.days.map((day) => ({
+          ...day,
+          items: [...day.items],
+        }));
+
+        this.form.patchValue({
+          name: trip.name,
+          destinationId: trip.destinationId,
+          startDate: trip.startDate,
+          endDate: trip.endDate,
+        });
+        this.replaceDays(
+          trip.days.map((day) => ({ dayNumber: day.dayNumber, title: day.title })),
+        );
+      },
+      error: () => {
+        this.loadError.set('Could not load this trip.');
+      },
     });
-    this.replaceDays(
-      trip.days.map((day) => ({ dayNumber: day.dayNumber, title: day.title })),
-    );
   }
 
   protected onSubmit(): void {
@@ -98,17 +115,25 @@ export class TripForm implements OnInit {
       days: value.days.map((day, index) => ({
         dayNumber: index + 1,
         title: day.title.trim() || `Day ${index + 1}`,
-        items: [] as { id: string; title: string }[],
+        items: (this.existingDays[index]?.items ?? []) as TripItem[],
       })),
     };
 
-    if (this.editId === null) {
-      this.tripsService.create(payload);
-    } else {
-      this.tripsService.update(this.editId, payload);
-    }
+    this.pending.set(true);
+    const request$ =
+      this.editId === null
+        ? this.tripsService.create(payload)
+        : this.tripsService.update(this.editId, payload);
 
-    void this.router.navigate(['/trips']);
+    request$.subscribe({
+      next: () => {
+        void this.router.navigate(['/trips']);
+      },
+      error: () => {
+        this.pending.set(false);
+        this.loadError.set('Could not save the trip.');
+      },
+    });
   }
 
   private createDayGroup(dayNumber: number, title = `Day ${dayNumber}`) {

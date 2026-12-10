@@ -1,35 +1,20 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap, tap } from 'rxjs';
+import { API_BASE_URL } from '../config/api.config';
 import { Destination } from '../models/destination.model';
+import { AuthService } from './auth.service';
 import { DestinationsService } from './destinations.service';
-
-const STORAGE_KEY = 'explorely.favorites';
-
-function loadFavoriteIds(): Set<number> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return new Set();
-    }
-
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return new Set();
-    }
-
-    return new Set(parsed.filter((value): value is number => typeof value === 'number'));
-  } catch {
-    // Corrupt or unavailable storage should not break the app.
-    return new Set();
-  }
-}
 
 @Injectable({ providedIn: 'root' })
 export class FavoritesService {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly destinationsService = inject(DestinationsService);
+  private readonly url = `${API_BASE_URL}/favorites`;
 
-  // Set of destination IDs. We replace the Set on every change (immutable update).
-  private readonly ids = signal<Set<number>>(loadFavoriteIds());
+  private readonly ids = signal<Set<number>>(new Set());
 
   readonly favoriteIds = this.ids.asReadonly();
   readonly count = computed(() => this.ids().size);
@@ -38,33 +23,77 @@ export class FavoritesService {
     initialValue: [] as Destination[],
   });
 
-  // Destinations that are currently favorited — used by the Favorites page.
   readonly favoriteDestinations = computed(() => {
     const ids = this.ids();
     return this.allDestinations().filter((destination) => ids.has(destination.id));
   });
 
-  // Side effect: whenever ids() changes, persist to localStorage.
-  // effect (not computed) because writing to localStorage is a side effect.
-  private readonly persist = effect(() => {
-    const ids = [...this.ids()];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  });
+  /**
+   * When auth flips on, load this user's favorites from the API.
+   * When auth flips off, clear the local set (no localStorage anymore).
+   */
+  private readonly sync = toSignal(
+    toObservable(this.auth.isAuthenticated).pipe(
+      switchMap((signedIn) => {
+        if (!signedIn) {
+          this.ids.set(new Set());
+          return of([] as number[]);
+        }
+
+        return this.http.get<{ destinationIds: number[] }>(this.url).pipe(
+          map((response) => response.destinationIds),
+          tap((destinationIds) => this.ids.set(new Set(destinationIds))),
+          catchError(() => {
+            this.ids.set(new Set());
+            return of([] as number[]);
+          }),
+        );
+      }),
+    ),
+    { initialValue: [] as number[] },
+  );
 
   isFavorite(id: number): boolean {
     return this.ids().has(id);
   }
 
-  toggle(id: number): void {
+  /** @returns false when the user must sign in before toggling. */
+  toggle(id: number): boolean {
+    if (!this.auth.isAuthenticated()) {
+      return false;
+    }
+
+    const removing = this.ids().has(id);
+
+    // Optimistic UI update; roll back if the HTTP call fails.
     this.ids.update((current) => {
-      // Always create a new Set so Angular detects the signal change.
       const next = new Set(current);
-      if (next.has(id)) {
+      if (removing) {
         next.delete(id);
       } else {
         next.add(id);
       }
       return next;
     });
+
+    const request$ = removing
+      ? this.http.delete<void>(`${this.url}/${id}`)
+      : this.http.post<void>(`${this.url}/${id}`, {});
+
+    request$.subscribe({
+      error: () => {
+        this.ids.update((current) => {
+          const next = new Set(current);
+          if (removing) {
+            next.add(id);
+          } else {
+            next.delete(id);
+          }
+          return next;
+        });
+      },
+    });
+
+    return true;
   }
 }
