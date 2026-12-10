@@ -15,7 +15,12 @@
   @default {
     @if (destination(); as destination) {
       <article class="detail">
-        <img [src]="destination.imageUrl" [alt]="destination.name" />
+        <figure class="hero-media">
+          <img [src]="destination.imageUrl" [alt]="destination.name" />
+          @if (destination.imageCredit) {
+            <figcaption>{{ destination.imageCredit }}</figcaption>
+          }
+        </figure>
 
         <div class="info">
           <p class="meta">{{ destination.country }} · {{ destination.region }}</p>

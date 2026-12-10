@@ -11,6 +11,9 @@
     >
       {{ isFavorite() ? '♥' : '♡' }}
     </button>
+    @if (destination().imageCredit) {
+      <p class="credit">{{ destination().imageCredit }}</p>
+    }
   </div>
 
   <div class="body">

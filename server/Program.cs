@@ -59,7 +59,7 @@ using (var scope = app.Services.CreateScope())
 
     if (app.Environment.IsDevelopment())
     {
-        // EnsureCreated does not update existing DBs. Local MVP: recreate when a table is missing.
+        // EnsureCreated does not update existing DBs. Local MVP: recreate when schema is behind.
         var created = db.Database.EnsureCreated();
         if (!created)
         {
@@ -69,6 +69,7 @@ using (var scope = app.Services.CreateScope())
                 _ = db.Reviews.Any();
                 _ = db.Favorites.Any();
                 _ = db.Trips.Any();
+                _ = db.Destinations.Select(destination => destination.ImageCredit).Any();
             }
             catch
             {
@@ -82,11 +83,27 @@ using (var scope = app.Services.CreateScope())
         db.Database.EnsureCreated();
     }
 
-    if (!db.Destinations.Any())
+    // Upsert curated seed so new destinations / image credits appear without wiping users.
+    foreach (var item in DestinationSeed.Items)
     {
-        db.Destinations.AddRange(DestinationSeed.Items);
-        db.SaveChanges();
+        var existing = db.Destinations.Find(item.Id);
+        if (existing is null)
+        {
+            db.Destinations.Add(item);
+            continue;
+        }
+
+        existing.Name = item.Name;
+        existing.Country = item.Country;
+        existing.Region = item.Region;
+        existing.Description = item.Description;
+        existing.ImageUrl = item.ImageUrl;
+        existing.ImageCredit = item.ImageCredit;
+        existing.Rating = item.Rating;
+        existing.Categories = item.Categories;
     }
+
+    db.SaveChanges();
 }
 
 if (app.Environment.IsDevelopment())
