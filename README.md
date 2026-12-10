@@ -11,6 +11,7 @@ Effort focus: ~80% Angular / ~20% backend.
 - Destination discovery with search, region/category filters, and sorting
 - Destination detail, favorites, and trip planner (itinerary drag-and-drop)
 - JWT auth (register / login) with protected routes
+- Per-user favorites and trips stored in SQLite (not only browser localStorage)
 - Destination reviews and a small dashboard with Chart.js
 - Loading / error states when the API is offline
 

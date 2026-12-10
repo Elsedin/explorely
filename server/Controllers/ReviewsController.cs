@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using Explorely.Api.Data;
 using Explorely.Api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -84,7 +82,7 @@ public class ReviewsController(ExplorelyDbContext db) : ControllerBase
             return NotFound(new { message = "Destination not found." });
         }
 
-        var userId = GetUserId();
+        var userId = UserContext.GetUserId(User);
         if (userId is null)
         {
             return Unauthorized();
@@ -120,14 +118,5 @@ public class ReviewsController(ExplorelyDbContext db) : ControllerBase
                 review.CreatedAtUtc
             )
         );
-    }
-
-    private int? GetUserId()
-    {
-        var raw =
-            User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return int.TryParse(raw, out var userId) ? userId : null;
     }
 }

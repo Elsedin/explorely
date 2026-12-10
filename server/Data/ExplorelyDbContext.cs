@@ -11,6 +11,8 @@ public class ExplorelyDbContext(DbContextOptions<ExplorelyDbContext> options) : 
     public DbSet<Destination> Destinations => Set<Destination>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<Favorite> Favorites => Set<Favorite>();
+    public DbSet<Trip> Trips => Set<Trip>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +35,54 @@ public class ExplorelyDbContext(DbContextOptions<ExplorelyDbContext> options) : 
                 .WithMany()
                 .HasForeignKey(review => review.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Favorite>(entity =>
+        {
+            entity.HasIndex(favorite => new { favorite.UserId, favorite.DestinationId }).IsUnique();
+            entity.HasOne(favorite => favorite.User)
+                .WithMany()
+                .HasForeignKey(favorite => favorite.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(favorite => favorite.Destination)
+                .WithMany()
+                .HasForeignKey(favorite => favorite.DestinationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        var daysConverter = new ValueConverter<List<TripDayData>, string>(
+            days => JsonSerializer.Serialize(days, (JsonSerializerOptions?)null),
+            json => JsonSerializer.Deserialize<List<TripDayData>>(json, (JsonSerializerOptions?)null)
+                    ?? new List<TripDayData>()
+        );
+
+        var daysComparer = new ValueComparer<List<TripDayData>>(
+            (left, right) =>
+                JsonSerializer.Serialize(left, (JsonSerializerOptions?)null)
+                == JsonSerializer.Serialize(right, (JsonSerializerOptions?)null),
+            list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null).GetHashCode(),
+            list => JsonSerializer.Deserialize<List<TripDayData>>(
+                        JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
+                        (JsonSerializerOptions?)null)
+                    ?? new List<TripDayData>()
+        );
+
+        modelBuilder.Entity<Trip>(entity =>
+        {
+            entity.Property(trip => trip.Name).HasMaxLength(120).IsRequired();
+            entity.Property(trip => trip.StartDate).HasMaxLength(10).IsRequired();
+            entity.Property(trip => trip.EndDate).HasMaxLength(10).IsRequired();
+            entity.Property(trip => trip.Days)
+                .HasConversion(daysConverter)
+                .Metadata.SetValueComparer(daysComparer);
+            entity.HasOne(trip => trip.User)
+                .WithMany()
+                .HasForeignKey(trip => trip.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(trip => trip.Destination)
+                .WithMany()
+                .HasForeignKey(trip => trip.DestinationId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         var categoriesConverter = new ValueConverter<List<string>, string>(

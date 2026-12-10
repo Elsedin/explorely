@@ -31,6 +31,6 @@ export class TripsList {
   });
 
   protected deleteTrip(id: number): void {
-    this.tripsService.delete(id);
+    this.tripsService.delete(id).subscribe();
   }
 }

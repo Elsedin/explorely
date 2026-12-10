@@ -1,5 +1,5 @@
 import { Component, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Destination } from '../../../core/models/destination.model';
 import { FavoritesService } from '../../../core/services/favorites.service';
 
@@ -11,6 +11,7 @@ import { FavoritesService } from '../../../core/services/favorites.service';
 })
 export class DestinationCard {
   private readonly favoritesService = inject(FavoritesService);
+  private readonly router = inject(Router);
 
   readonly destination = input.required<Destination>();
 
@@ -22,6 +23,12 @@ export class DestinationCard {
     // Stop the click from also triggering the title link navigation.
     event.preventDefault();
     event.stopPropagation();
-    this.favoritesService.toggle(this.destination().id);
+
+    const id = this.destination().id;
+    if (!this.favoritesService.toggle(id)) {
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: `/destinations/${id}` },
+      });
+    }
   }
 }

@@ -7,6 +7,10 @@
     itinerary page after saving.
   </p>
 
+  @if (loadError(); as message) {
+    <p class="error group-error">{{ message }}</p>
+  }
+
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
     <label>
       Trip name
@@ -75,7 +79,15 @@
     </fieldset>
 
     <div class="actions">
-      <button type="submit">{{ editId === null ? 'Create trip' : 'Save changes' }}</button>
+      <button type="submit" [disabled]="pending()">
+        {{
+          pending()
+            ? 'Saving…'
+            : editId === null
+              ? 'Create trip'
+              : 'Save changes'
+        }}
+      </button>
       <a routerLink="/trips" class="cancel">Cancel</a>
     </div>
 
