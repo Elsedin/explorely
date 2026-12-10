@@ -11,5 +11,7 @@ export interface Destination {
   categories: string[];
   description: string;
   imageUrl: string;
+  /** Photographer / source credit shown under the image. */
+  imageCredit: string;
   rating: number;
 }

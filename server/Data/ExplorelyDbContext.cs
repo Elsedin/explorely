@@ -105,6 +105,7 @@ public class ExplorelyDbContext(DbContextOptions<ExplorelyDbContext> options) : 
             entity.Property(destination => destination.Country).HasMaxLength(120).IsRequired();
             entity.Property(destination => destination.Region).HasMaxLength(40).IsRequired();
             entity.Property(destination => destination.ImageUrl).HasMaxLength(500).IsRequired();
+            entity.Property(destination => destination.ImageCredit).HasMaxLength(200).IsRequired();
             entity.Property(destination => destination.Categories)
                 .HasConversion(categoriesConverter)
                 .Metadata.SetValueComparer(categoriesComparer);

@@ -8,6 +8,7 @@ public class Destination
     public string Region { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string ImageUrl { get; set; } = string.Empty;
+    public string ImageCredit { get; set; } = string.Empty;
     public double Rating { get; set; }
 
     /// <summary>Stored as JSON array in SQLite, e.g. ["Culture","City"].</summary>
